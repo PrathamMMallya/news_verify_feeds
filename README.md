@@ -1,192 +1,69 @@
-# NeoVerify - Advanced News Verification System
-![NeoVerify_Logo]( backend/news_verification/static/images/neoVerifyLogo.png)
-**NeoVerify** is a sophisticated news verification system that analyzes multimedia content and verifies claims through an AI-powered debate process. It helps users identify misinformation by pitting different AI models against each other in structured debates.
+# News Verification : Multi-Agent Debate for News Verification
 
-## 📋 Table of Contents
-- [System Overview](#system-overview)
-- [Features](#features)
-- [Technology Stack](#technology-stack)
-- [Installation](#installation)
-- [Usage](#usage)
-- [How It Works](#how-it-works)
-- [System Architecture](#system-architecture)
-- [Demo](#demo)
-- [Contributing](#contributing)
-- [Contact](#contact)
+This is a real-time, multi-agent LLM verification pipeline that fact-checks user claims by dynamically extracting headlines from over 120 live RSS Feeds. Instead of relying on pre-trained static knowledge, it pits two powerful language models against each other in a rigorous, 3-round debate grounded strictly in live evidence to determine the veracity of any statement. 
 
-## 🔍 System Overview
+## 🚀 Core Features
 
-NeoVerify is designed to combat misinformation by extracting and verifying claims from various media types. The system utilizes multiple AI models (Llama, DeepSeek, and Gemini) to debate and fact-check claims, providing users with a comprehensive analysis of potentially misleading information.
+- **Live RSS Grounding (Zero-Shot Search)**: Instantly scrapes and aggregates 120+ live feeds across sources like Times of India (TOI), Hindustan Times (HT), and YouTube News Channels concurrently using a threaded Python architecture.
+- **Algorithmic Contextual Scoring**: Relies on robust keyword intersection algorithms (rather than unpredictable LLMs) to mathematically score and extract the top 30 most relevant headlines across all live feeds to build context.
+- **Multi-Agent Debate Arena**: Pits **DeepSeek** against **LLaMA** in an automated multi-round debate. Both open-source models are strictly grounded to the factual RSS context via deep system prompts to prevent hallucination.
+- **Impartial Arbitration**: Employs **Google Gemini** as an automated moderator and arbitrator to evaluate logic and reason across the debate rounds.
+- **Statistical Divergence Analysis**: Leverages natural language processing (`TextBlob`) to track the evolving sentiment polarity of both LLMs. At the end of the argument, the system applies a **Kolmogorov-Smirnov (KS) Test** (`scipy.stats.ks_2samp`) to statistically measure how far apart or convergent the models' logical distributions are.
+- **Knowledge Graph Visualizer**: Fully exports the extracted entities, news context, and debate rounds into an `output.json` file, which seamlessly renders an interactive D3.js connection graph directly in the front-end UI.
 
-## ✨ Features
+## ⚙️ How the Pipeline Works
 
-- **Multi-modal Input Processing**: Analyze text, images, videos, audio, and web URLs
-- **Automatic Claim Extraction**: Identify claims from processed content
-- **AI-Powered Debate**: Structured debate between LLMs to examine claims from different perspectives
-- **Fact Checking**: Integration with Tavily Search API for real-time fact verification
-- **Knowledge Graph**: Visual representation of the debate and fact-checking process
-- **Conversation View**: Interactive display of the model debate
-- **Markdown Reports**: Comprehensive reports of the analysis process and results
+1. **User Input**: A user submits a claim, quote, or trending topic via the Flask Web UI.
+2. **Concurrent Global Fetching**: The `RSSVerifier` triggers parallel execution to download thousands of live headlines from the pre-configured feed database and identifies the truth-bearing articles.
+3. **Debate Iteration (ClaimFighter)**: 
+   - **Round 1:** DeepSeek takes an initial adversarial stance based *purely* on the scraped contextual facts.
+   - **Round 2-3:** LLaMA receives DeepSeek's argument and provides a hard-hitting, context-backed counter-argument. DeepSeek retaliates.
+   - Gemini observes the battle and injects an objective moderation note on logical merits.
+4. **Output & Visualization**: The system generates the Chat Interface UI, plots the mathematical KS distribution scores, and builds a clickable Knowledge Graph of the entire dispute.
 
-## 🔧 Technology Stack
+## 🛠️ Tech Stack & Requirements
+- **Backend**: Python (Flask)
+- **Mathematical / NLP Stats**: `scipy`, `TextBlob`
+- **RSS Parsing**: `feedparser`, `concurrent.futures`
+- **LLM Wrappers**: External API hooks strictly tailored for `Groq` (handling DeepSeek/LLaMA) and `google-genai` (handling Gemini).
+- **Frontend**: HTML/CSS/Vanilla JS with D3.js Graphing.
 
-- **fantom_code_final/backend**: Python, Flask
-- **AI Models**:
-  - Llama (via Groq API)
-  - DeepSeek (via Groq API)
-  - Gemini (via Google AI API)
-- **Other Technologies**:
-  - Whisper (for audio transcription)
-  - OpenCV (for video frame extraction)
-  - Newspaper3k (for web content extraction)
-  - Tavily API (for fact-checking)
-  - SerpAPI (for Google lens integration)
+## 🚀 Getting Started (Local Setup)
 
-## 🚀 Installation
+Follow these steps to run the pipeline locally:
 
-### Prerequisites
-- Python 3.8+
-- pip package manager
-- API keys for:
-  - Groq (for Llama and DeepSeek models)
-  - Google AI (for Gemini models)
-  - Tavily (for search functionality)
-  - SerpAPI (optional, for Google lens integration)
-
-### Setup
-
-1. Clone the repository:
+### 1. Clone the Repository
 ```bash
-git clone https://github.com/yourusername/NeoVerify.git
-cd NeoVerify\backend\news_verification
+git clone https://github.com/PrathamMMallya/news_verify_feeds.git
+cd news_verify_feeds
 ```
 
-2. Create a virtual environment:
+### 2. Set Up Virtual Environment & Dependencies
+Navigate to the backend directory and install the required Python packages:
 ```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-3. Install dependencies:
-```bash
+cd backend/news_verification
+python -m venv news_verify
+source news_verify/Scripts/activate  # (On Windows git bash)
 pip install -r requirements.txt
 ```
+*(Make sure dependencies like `feedparser`, `scipy`, `textblob`, `groq`, and `google-genai` are installed)*
 
-4. Create an `api.key` file in the project root with your API keys:
+### 3. Add Your API Keys
+Create a `.env` file inside the `backend/news_verification/` folder and add your credentials:
+```env
+GROQ_API_KEY=your_groq_key_here
+GEMINI_API_KEY=your_gemini_key_here
+TAVILY_API_KEY= these 2 are not yet done
+SERP_API_KEY= this also not done
 ```
-GROQ_API_KEY=your_groq_api_key
-GEMINI_API_KEY=your_gemini_api_key
-TAVILY_API_KEY=your_tavily_api_key
-SERP_API_KEY=your_serpapi_key
-```
+> **Note:** Do not forget to generate a fresh Groq API key from their dashboard and place it here!
 
-5. Create necessary directories:
-```bash
-mkdir uploads
-```
-
-## 💻 Usage
-
-1. Start the Flask application:
+### 4. Run the Application
+Start the Flask development server:
 ```bash
 python app.py
 ```
 
-2. Open your browser and navigate to:
-```
-http://localhost:5000
-```
-
-3. Use the interface to:
-   - Upload media files (images, videos, audio)
-   - Enter text directly
-   - Provide a URL for analysis
-   - Submit for processing
-   - View the debate results and knowledge graph
-
-## ⚙️ How It Works
-
-NeoVerify operates through a sequential process:
-
-1. **Input Processing**: Various media inputs are processed and converted to textual descriptions
-   - Images: Described using Gemini Vision
-   - Videos: Key frames extracted and described
-   - Audio: Transcribed using Whisper
-   - URLs: Content extracted using Newspaper3k
-
-2. **Claim Extraction**: Gemini analyzes the processed text to identify claims that need verification
-
-3. **Debate Process**: For each claim:
-   - DeepSeek and Llama engage in a debate
-   - Llama plays the adversarial role, challenging DeepSeek
-   - Gemini serves as the arbitrator
-
-4. **Fact Checking**: When factual questions arise during the debate:
-   - Gemini identifies key questions
-   - Tavily Search API retrieves relevant information
-   - The information is fed back into the debate
-
-5. **Results Generation**:
-   - Markdown report with the full analysis
-   - Knowledge graph visualization
-   - Conversational view of the debate
-
-## 🏗️ System Architecture
-
-The system consists of several key components:
-
-### `Description` Class (preprocessor.py)
-Handles multi-modal content processing, extracting textual information from various media types.
-
-### `NeoVerify` Class (fighter.py)
-The main orchestrator that:
-- Initializes API connections
-- Processes user inputs
-- Extracts claims
-- Coordinates the debate between models
-- Generates reports
-
-### Flask Application (app.py)
-Provides a web interface for:
-- User input submission
-- Result visualization
-- Knowledge graph display
-- Chat conversation view
-
-### Model Interactions
-- **Llama**: Acts as the adversary in debates
-- **DeepSeek**: Acts as the primary fact-checker
-- **Gemini**: Extracts claims, arbitrates debates, and identifies fact-checking needs
-
-![Architecture Diagram]( backend/news_verification/static/images/architecture.png)
-
-## 🎬 Demo
-
-### Main Interface
-![Main Interface]( backend/news_verification/static/images/heroSection.png)
-
-### Upload Page
-![Upload Page]( backend/news_verification/static/images/uploadSection.png)
-
-### Knowledge Graph
-![Knowledge Graph]( backend/news_verification/static/images/knowledgeGraphSection.png)
-
-### Chat Interface
-![Chat Interface]( backend/news_verification/static/images/chatSection.png)
-
-## 🤝 Contributing
-Contributions are welcome! Please feel free to submit a Pull Request.
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-
-## 📞 Contact
-- [Shashank K](https://github.com/00xshashank) - *Project Lead*
-- [SriRam.A](https://github.com/Sri-Ram-A) - *Project Integrator*
-- [Sankalp Khamesra](https://github.com/itsthemahn) - *backend, frontend Developer*
-- [Arshia Sirohi](https://github.com/arshia1901) - *backend devloper,tester*
-- [Arya Shetty](https://github.com/arya-shetty) - *backend Developer*
----
+### 5. Open Web Interface
+Open your browser and navigate to the debate pipeline interface:
+👉 `http://localhost:5000/rss`
