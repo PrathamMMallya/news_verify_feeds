@@ -1,0 +1,50 @@
+# Virtual Environment
+news_verify/
+venv/
+env/
+.env
+.venv/
+
+# Environment variables
+.env
+.env.local
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Temporary and Output files
+output.json
+*.md
+!README.md
+!README_*.md
+
+# Logs
+logs/
+*.log
+
+# C language index files
+*.cscope
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Flask / Web server
+instance/
+.webassets-cache
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter Notebook
+.ipynb_checkpoints

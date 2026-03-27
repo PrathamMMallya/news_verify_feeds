@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}NeoVerify - RSS Feed Verification{% endblock %}
+{% block content %}
+<style>
+    .rss-container {
+        max-width: 800px;
+        margin: 40px auto;
+        padding: 20px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .rss-header {
+        text-align: center;
+        margin-bottom: 30px;
+    }
+    .rss-header h2 {
+        color: #333;
+        font-size: 24px;
+        margin-bottom: 10px;
+    }
+    .rss-header p {
+        color: #666;
+    }
+    .rss-form textarea {
+        width: 100%;
+        padding: 15px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        font-size: 16px;
+        resize: vertical;
+        margin-bottom: 20px;
+    }
+    .submit-btn {
+        background-color: #1e90ff;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        font-size: 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        width: 100%;
+        font-weight: bold;
+        transition: background 0.3s;
+    }
+    .submit-btn:hover {
+        background-color: #0073e6;
+    }
+    
+    .error-msg {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+
+    .results-container {
+        margin-top: 30px;
+    }
+    .result-card {
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+    }
+    .cat-card {
+        background-color: #e0f2fe;
+        border-left: 4px solid #0284c7;
+    }
+    .verify-card.supports {
+        background-color: #dcfce7;
+        border-left: 4px solid #22c55e;
+    }
+    .verify-card.refutes {
+        background-color: #fee2e2;
+        border-left: 4px solid #ef4444;
+    }
+    .verify-card.unverified {
+        background-color: #fef9c3;
+        border-left: 4px solid #eab308;
+    }
+    .headlines-list {
+        margin-top: 20px;
+    }
+    .headline-item {
+        padding: 15px;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        background: #fafafa;
+    }
+    .headline-item a {
+        color: #1e90ff;
+        font-weight: bold;
+        text-decoration: none;
+    }
+    .headline-item a:hover {
+        text-decoration: underline;
+    }
+    .headline-item p {
+        margin-top: 8px;
+        font-size: 14px;
+        color: #555;
+    }
+</style>
+
+<div class="rss-container">
+    <div class="rss-header">
+        <i class="fa-solid fa-rss" style="font-size: 40px; color: #f97316; margin-bottom: 15px;"></i>
+        <h2>Verify Claim with TOI RSS</h2>
+        <p>Enter a news claim or question. We will categorize it to a Times of India RSS feed to verify its factuality.</p>
+    </div>
+
+    <form class="rss-form" action="{{ url_for('process_rss') }}" method="POST">
+        <textarea name="prompt" rows="3" placeholder="E.g., What are the latest developments in Indian sports today?">{{ prompt if prompt else '' }}</textarea>
+        <button type="submit" class="submit-btn" onclick="this.innerHTML='<i class=\'fa-solid fa-spinner fa-spin\'></i> Verifying...';">
+            <i class="fa-solid fa-bolt"></i> Verify Now
+        </button>
+    </form>
+
+    {% if error %}
+    <div class="error-msg">
+        <strong>Error:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    {% if results %}
+    <div class="results-container">
+        <!-- Categorization -->
+        <div class="result-card cat-card">
+            <h3 style="color: #0284c7; margin-bottom: 8px;"><i class="fa-solid fa-folder-open"></i> Categorization</h3>
+            <p>Matched Categories: <strong>{{ results.categories | join(', ') }}</strong></p>
+            <div style="margin-top: 5px;">
+                {% for url in results.feed_urls %}
+                    <a href="{{ url }}" target="_blank" style="color: #0284c7; font-size: 14px; text-decoration: underline; display: inline-block; margin-right: 15px;"><i class="fa-solid fa-link"></i> View Feed {{ loop.index }}</a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Verification -->
+        {% if results.verification %}
+        <div class="result-card verify-card {{ results.verification.status | lower }}">
+            <h3 style="margin-bottom: 10px; font-size: 20px;">
+                {% if results.verification.status == 'Supports' %}
+                    <i class="fa-solid fa-circle-check" style="color: #16a34a;"></i> <span style="color: #16a34a;">Supports</span>
+                {% elif results.verification.status == 'Refutes' %}
+                    <i class="fa-solid fa-circle-xmark" style="color: #dc2626;"></i> <span style="color: #dc2626;">Refutes</span>
+                {% else %}
+                    <i class="fa-solid fa-triangle-exclamation" style="color: #ca8a04;"></i> <span style="color: #ca8a04;">Unverified</span>
+                {% endif %}
+            </h3>
+            <p style="color: #333; line-height: 1.6;">{{ results.verification.reasoning }}</p>
+        </div>
+        {% endif %}
+
+        {% if debate_finished %}
+        <div class="result-card" style="background-color: #f3f4f6; border: 2px solid #cbd5e1; text-align: center;">
+            <h3 style="color: #0f172a; margin-bottom: 10px;"><i class="fa-solid fa-gavel"></i> Multi-Agent Debate Concluded</h3>
+            <p style="margin-bottom: 20px; color: #475569;">The LLMs have debated the news context. Statistical analysis (Sentiment & KS Test distribution) computed successfully.</p>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <a href="/chat" target="_blank" style="background: #2563eb; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: bold;"><i class="fa-solid fa-comments"></i> View Debate Chat & Stats</a>
+                <a href="/knowledge_graph" target="_blank" style="background: #7c3aed; color: white; padding: 10px 20px; border-radius: 6px; text-decoration: none; font-weight: bold;"><i class="fa-solid fa-project-diagram"></i> View Knowledge Graph</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Headlines Context -->
+        <div class="headlines-list">
+            <h3 style="font-size: 18px; color: #333; margin-bottom: 15px;"><i class="fa-regular fa-newspaper"></i> Latest Headlines (Context Used)</h3>
+            {% for item in results.headlines %}
+            <div class="headline-item">
+                <a href="{{ item.link }}" target="_blank">{{ item.title }}</a>
+                <span style="font-size: 11px; background: #e2e8f0; color: #475569; padding: 2px 6px; border-radius: 4px; margin-left: 10px;">{{ item.source_category }}</span>
+                <p>{{ item.description | striptags }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
